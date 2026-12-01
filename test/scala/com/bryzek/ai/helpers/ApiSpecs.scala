@@ -8,8 +8,7 @@ import scala.sys.process.*
 /** A contract spec, read from mbryzek/api, which holds every one at `spec/<category>/<name>.json`.
   *
   * A clone of `api` beside this checkout (the `~/code/ai/<feature>/` directory of a cross-repository
-  * change) is read first, as `dev api` reads it; otherwise `api`'s main through `dev repo cat`, which
-  * honours `DEV_REPO_PENDING`.
+  * change) is read first, as `dev api` reads it; otherwise `api`'s main through `dev repo cat`.
   */
 object ApiSpecs {
 
