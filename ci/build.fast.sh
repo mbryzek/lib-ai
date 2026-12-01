@@ -6,15 +6,15 @@
 # `ci` context — are explained there and are unchanged here.
 #
 # WHAT A GREEN HERE VOUCHES FOR: this library's own sources compile under
-# `-Werror` with the full `-Wunused` set and its own ScalaTest suite passes, on
-# the exact commit about
-# to be squashed.
+# `-Werror` with the full `-Wunused` set and its own ScalaTest suite passes, at
+# the commit it ran on: the build of `main` runs it after each merge, and a
+# session runs it by hand on its branch before `dev agent pr ready`.
 #
 # WHAT IT DOES NOT VOUCH FOR, and this is the important half: THAT ANY CONSUMER
 # STILL COMPILES. Nothing in the fleet builds `platform` or `acumen` against a
-# lib PR's tree. A consumer resolves a RELEASED version out of Maven Central, and
-# no released version exists until the library's rollout publishes one
-# (`dev rollout --app lib-ai`), so a merge here publishes nothing. So a PR that
+# lib PR's tree. A consumer resolves a RELEASED version from maven.bryzek.com, and
+# a merge here is released only by the rollout platform creates from it
+# (`dev rollout show`), not by this script. So a PR that
 # retypes a client method is green here and breaks platform at the moment
 # somebody bumps the pin. That break surfaces in the CONSUMER's own version-bump
 # PR, verified by the consumer's own `ci`, which is where the rollout and
