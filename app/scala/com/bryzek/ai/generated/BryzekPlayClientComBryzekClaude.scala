@@ -42,6 +42,7 @@ class Client(
   defaultHeaders: Seq[(String, String)] = Nil,
   auth: Option[_root_.generated.client.Auth] = None,
   defaultTimeout: _root_.scala.concurrent.duration.Duration = _root_.scala.concurrent.duration.Duration(30, _root_.scala.concurrent.duration.SECONDS),
+  val envelope: Boolean = false,
 )(implicit ec: _root_.scala.concurrent.ExecutionContext) extends IClient {
 
   private val logger = _root_.play.api.Logger("Client")
@@ -83,10 +84,7 @@ class Client(
     val _url = this.baseUrl + _path
 
     this.logger.info(s"GET $_url")
-    this._maybeAddAuth(this.ws.url(_url))
-      .withRequestTimeout(this.defaultTimeout)
-      .addHttpHeaders(this.defaultHeaders ++ requestHeaders*)
-      .get()
+    this._getOrEnvelope(_url, requestHeaders)
     .map { response =>
       response.status match {
         case 200 => response.json.as[com.bryzek.claude.models.ClaudeBatch]
@@ -156,6 +154,27 @@ class Client(
 
   }
 
+  private def _getOrEnvelope(
+    url: String,
+    headers: Seq[(String, String)],
+  ): _root_.scala.concurrent.Future[_root_.play.api.libs.ws.WSResponse] = {
+    if (this.envelope && url.length > _root_.generated.client.Envelope.UrlLimit && url.startsWith(this.baseUrl)) {
+      this.ws
+        .url(this.baseUrl + _root_.generated.client.Envelope.Path)
+        .withRequestTimeout(this.defaultTimeout)
+        .post(
+          _root_.generated.client.Envelope.body(
+            url.drop(this.baseUrl.length),
+            _root_.generated.client.Envelope.authHeaders(this.auth) ++ this.defaultHeaders ++ headers,
+          )
+        )
+    } else {
+      this._maybeAddAuth(this.ws.url(url))
+        .withRequestTimeout(this.defaultTimeout)
+        .addHttpHeaders(this.defaultHeaders ++ headers*)
+        .get()
+    }
+  }
 
   private def _maybeAddAuth(request: _root_.play.api.libs.ws.WSRequest): _root_.play.api.libs.ws.WSRequest = {
     auth match {

@@ -29,3 +29,56 @@ object PathEncoder {
     _root_.java.net.URLEncoder.encode(value, _root_.java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
   }
 }
+
+/**
+ * A GET whose URL is too long for a proxy or a server, carried in the body of `POST /envelopes/http` (spec
+ * `platform-envelope`), which the server answers exactly as the GET itself. A client sends one only when it was
+ * built with `envelope = true`, for a server that answers the route. ISS-236367
+ */
+object Envelope {
+
+  /** The longest URL a GET is sent with directly; a longer one is enveloped when the client allows it. */
+  val UrlLimit: Int = 4096
+
+  /** The route that answers an enveloped request, on the same server as the request it carries. */
+  val Path: String = "/envelopes/http"
+
+  /**
+   * The envelope carrying a GET of `pathAndQuery` (the URL after its base) with exactly these headers. The query
+   * is read back from the URL the generated method built, so the envelope carries every pair in order, a name
+   * repeated once per value; `URLDecoder` inverts the `URLEncoder` each value was written with. The path stays
+   * encoded, as it is on the wire.
+   */
+  def body(pathAndQuery: String, headers: Seq[(String, String)]): _root_.play.api.libs.json.JsObject = {
+    val (path, search) = pathAndQuery.indexOf('?') match {
+      case -1 => (pathAndQuery, "")
+      case i => (pathAndQuery.take(i), pathAndQuery.drop(i + 1))
+    }
+    val query = search.split('&').toSeq.filter(_.nonEmpty).map { part =>
+      part.split("=", 2) match {
+        case Array(name, value) => pair(decode(name), decode(value))
+        case _ => pair(decode(part), "")
+      }
+    }
+    _root_.play.api.libs.json.Json.obj(
+      "method" -> "GET",
+      "path" -> path,
+      "query" -> query,
+      "headers" -> headers.map { case (name, value) => pair(name, value) },
+    )
+  }
+
+  /** The `Authorization` header `withAuth` would send for this auth, carried in the envelope's body instead. */
+  def authHeaders(auth: Option[Auth]): Seq[(String, String)] = auth match {
+    case Some(a: Auth.Basic) =>
+      val credentials = (a.username + ":" + a.password.getOrElse("")).getBytes(_root_.java.nio.charset.StandardCharsets.UTF_8)
+      Seq("Authorization" -> ("Basic " + _root_.java.util.Base64.getEncoder.encodeToString(credentials)))
+    case None => Nil
+  }
+
+  private def pair(name: String, value: String): _root_.play.api.libs.json.JsObject =
+    _root_.play.api.libs.json.Json.obj("name" -> name, "value" -> value)
+
+  private def decode(s: String): String =
+    _root_.java.net.URLDecoder.decode(s, _root_.java.nio.charset.StandardCharsets.UTF_8)
+}
