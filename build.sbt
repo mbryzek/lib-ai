@@ -1,6 +1,6 @@
 name := "lib-ai"
 
-version := "0.3.17"
+version := "0.3.18"
 
 // Publishing metadata, the guava pin, the browser-stack exclusions, the compiler gate and the
 // root project's test reporting are shared by every lib-* repository and DECLARED in
